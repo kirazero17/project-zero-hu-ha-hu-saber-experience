@@ -43,7 +43,7 @@ def build_step_split(body_p,arc_p):
             rows=GROUP_B+[2]
             for c in range(0,13): al.occ[(2,c)]=1    # do corpo
         else:
-            for c in range(13,16): al.occ[(2,c)]=1   # reservado p/ o arco
+            for c in range(13,16): al.occ[(2,c)]=1   # reserved for the arc
         for s,x,y,t in sorted(pieces,key=lambda p:-p[0]):
             hit=None
             for v,fl in flips(t):
@@ -84,7 +84,7 @@ def build_step(body_p,arc_p):
             ents.append(((0x20 if s==16 else 0)|hit[1], x, y, hit[0]))
         return ents
     be=place(body_p,GROUP_A); ae=place(arc_p,GROUP_B)
-    # dma: por linha usada, colunas 0..max
+    # DMA: by used row, columns 0..max
     dma=[]
     for r in GROUP_A+GROUP_B:
         cols=[c for (rr,c) in al.occ if rr==r]

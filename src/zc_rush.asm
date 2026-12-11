@@ -1,29 +1,29 @@
-;----------------------------------------------------------------------------------
-; BOSS RUSH (Project By GmasterX / Claude 2026)
-; Opcao "Boss Rush" no menu do titulo (aparece quando algum arquivo ja zerou o jogo).
-; Equipamento completo (o mesmo do modo "cheat" do Zero Project), X ou Zero (Select).
-; Chefes em ordem aleatoria. Entre as lutas: recupera 10-30% da vida maxima, o que
-; passar da vida cheia vai para os sub-tanks. Comeca com os 4 sub-tanks cheios.
-; Nada do Boss Rush e gravado no arquivo.
-;----------------------------------------------------------------------------------
-!RushArm    = $7EF700   ; X apertado na tela de load (espera o arquivo carregar)
-!Rush       = $7EF701   ; boss rush ativo
-!RushIdx    = $7EF702   ; lutas vencidas
-!RushTimer  = $7EF703   ; espera depois da vitoria
-!RushSeen   = $7EF704   ; chefe apareceu nesta luta
-!RushPtr    = $7EF705   ; 16 bits: ultimo objeto do chefe
+; ----------------------------------------------------------------------------------
+; BOSS RUSH (Project by GmasterX / Claude 2026)
+; "Boss Rush" option in the title menu (shown when a save file has cleared the game).
+; Full equipment (same as Zero Project's "cheat" mode), X or Zero (Select).
+; Bosses in random order. Between fights: restore 10-30% of max health; any
+; excess beyond full health goes to sub-tanks. Start with all 4 sub-tanks full.
+; Nothing in Boss Rush is saved to the save file.
+; ----------------------------------------------------------------------------------
+!RushArm    = $7EF700   ; X pressed on load screen (wait for save to load)
+!Rush       = $7EF701   ; Boss Rush active
+!RushIdx    = $7EF702   ; fights won
+!RushTimer  = $7EF703   ; wait after victory
+!RushSeen   = $7EF704   ; boss appeared in this fight
+!RushPtr    = $7EF705   ; 16-bit: last boss object
 !RushCP     = $7EF707
 !RushLv     = $7EF708
 !RushRng    = $7EF709
-!RushHPPend = $7EF70A   ; aplicar vida guardada quando a fase carregar
+!RushHPPend = $7EF70A   ; apply stored health when the stage loads
 !RushHP     = $7EF70B
-!RushHPX    = $7EF70C   ; vida reserva do X (troca)
-!RushHPZ    = $7EF70D   ; vida reserva do Zero (troca)
+!RushHPX    = $7EF70C   ; X reserve health (switch)
+!RushHPZ    = $7EF70D   ; Zero reserve health (switch)
 !RushTmp    = $7EF70E   ; 16 bits
 !RushOrder  = $7EF710   ; 16 bytes
-!RushBak    = $7EF720   ; 12 bytes: sub-tanks originais
+!RushBak    = $7EF720   ; 12 bytes: original sub-tanks
 
-RushTable:              ; fase, checkpoint (perto da porta do chefe)
+RushTable:              ; stage, checkpoint (near boss door)
 	db $01,$02          ; Blast Hornet
 	db $02,$02          ; Blizzard Buffalo
 	db $03,$02          ; Gravity Beetle
@@ -32,39 +32,39 @@ RushTable:              ; fase, checkpoint (perto da porta do chefe)
 	db $06,$02          ; Crush Crawfish
 	db $07,$02          ; Tunnel Rhino
 	db $08,$02          ; Neon Tiger
-	db $0A,$03          ; fortaleza 2
-	db $0B,$02          ; fortaleza 3
+	db $0A,$03          ; fortress 2
+	db $0B,$02          ; fortress 3
 RushTableEnd:
 !RushN = (RushTableEnd-RushTable)/2
 
-;--- tela de Load: botao X ----------------------------------------------------------
+; --- Load screen: X button ----------------------------------------------------------
 RushKey:
 	PHP
 	SEP #$20
-	LDA !RushRng            ; o tempo que o jogador passa no menu vira a semente
+	LDA !RushRng            ; time spent in the menu becomes the seed
 	INC A
 	STA !RushRng
 	LDA #$00
 	STA !RushArm
 	LDA $00AC
-	AND #$40                ; botao X
+	AND #$40                ; X button
 	BEQ .cont
-	JSL $CAAE0E             ; o arquivo e valido?
+	JSL $CAAE0E             ; is the save file valid?
 	SEP #$30
 	LDA $0026
 	BNE .bad
 	REP #$10
 	LDX $0020
-	LDA $700129,x           ; $7EF4E0 do arquivo (bit $10 = ja zerou)
+	LDA $700129,x           ; save-file $7EF4E0 (bit $10 = already cleared)
 	SEP #$10
 	AND #$10
 	BEQ .bad
 	LDA #$01
 	STA !RushArm
 	PLP
-	JML $CAB71B             ; mesma confirmacao do Load ("Load this file?")
+	JML $CAB71B             ; same confirmation as Load ("Load this file?")
 .bad:
-	LDA #$1F                ; som de negado
+	LDA #$1F                ; rejection sound
 	JSL $81802B
 	PLP
 	RTL
@@ -74,7 +74,7 @@ RushKey:
 	LDA $00AD
 	JML $CAB62F
 
-;--- depois de carregar o arquivo ---------------------------------------------------
+; --- after loading the save file ---------------------------------------------------
 RushEntry:
 	LDA !RushArm
 	BEQ .normal
@@ -98,7 +98,7 @@ RushStart:
 	STA !RushTimer
 	STA !RushSeen
 	STA !RushHPPend
-	; ordem: 0..N-1 embaralhada (Fisher-Yates)
+	; order: 0..N-1 shuffled (Fisher-Yates)
 	PHB
 	LDA #$7E
 	PHA
@@ -130,7 +130,7 @@ RushStart:
 	DEX
 	BNE .shuf
 	PLB
-	; sub-tanks: guarda os originais e enche os 4
+	; sub-tanks: save the originals and fill all 4
 	LDX #$03
 -	LDA $7E1FB7,x
 	STA !RushBak,x
@@ -149,7 +149,7 @@ RushStart:
 	RTS
 
 RushRand:
-	; A = proximo numero pseudo-aleatorio (8 bits)
+	; A = next pseudo-random number (8-bit)
 	LDA !RushRng
 	ASL A
 	ASL A
@@ -157,12 +157,12 @@ RushRand:
 	ADC !RushRng            ; *5
 	CLC
 	ADC #$3B
-	EOR $7E0B9E             ; mistura com algo que muda (contador do jogo)
+	EOR $7E0B9E             ; mix with a changing value (game counter)
 	STA !RushRng
 	RTS
 
 RushNext:
-	; carrega a proxima luta da lista (8 bits)
+	; loads the next fight from the list (8-bit)
 	LDA !RushIdx
 	TAX
 	LDA !RushOrder,x
@@ -186,7 +186,7 @@ RushNext:
 	STA $7E00D5
 	RTS
 
-;--- inicio de fase: checkpoint do boss rush ---------------------------------------
+; --- stage start: Boss Rush checkpoint ----------------------------------------------
 RushCP:
 	LDA #$00
 	STA $7E1FB5
@@ -195,18 +195,18 @@ RushCP:
 	LDA $7E1FAE
 	CMP !RushLv
 	BEQ +
-	JSR RushEnd             ; fase diferente: boss rush abandonado
+	JSR RushEnd             ; different stage: Boss Rush abandoned
 	JML $808000
 +	LDA !RushCP
 	STA $7E1FB5
-	LDA #$00                ; Z=1: ignora o checkpoint dos creditos
+	LDA #$00                ; Z=1: ignore the credits checkpoint
 	RTL
 .normal:
 	LDA $7E1FB3
 	RTL
 
 RushEnd:
-	; desliga e devolve os sub-tanks do arquivo
+	; turn off and restore the save-file sub-tanks
 	PHP
 	SEP #$30
 	LDA #$00
@@ -224,17 +224,17 @@ RushEnd:
 	PLP
 	RTS
 
-;--- tela de selecao de fases: se chegou aqui, o boss rush acabou -------------------
+; --- stage-selection screen: if reached here, Boss Rush is over ---------------------
 RushSS:
 	LDA !Rush
 	BEQ +
 	JSR RushEnd
-	JML $808000             ; boss rush acabou (game over): volta ao titulo
+	JML $808000             ; Boss Rush over (game over): return to title
 +	PHD
 	PEA $1E58
 	JML $80C207
 
-;--- fim de fase (chefe derrotado): no boss rush vai direto para a proxima luta
+; --- stage end (boss defeated): in Boss Rush, go directly to the next fight
 RushClear:
 	LDA !Rush
 	BEQ +
@@ -250,7 +250,7 @@ RushClear:
 	LDA $C8973B,x
 	JML $CA9A35
 
-;--- chefes "ainda nao derrotados" durante o boss rush ------------------------------
+; --- bosses "not yet defeated" during Boss Rush -------------------------------------
 GetE2:
 	LDA !Rush
 	BEQ +
@@ -259,7 +259,7 @@ GetE2:
 +	LDA $7EF4E2
 	RTL
 
-;--- todo quadro na fase -----------------------------------------------------------
+; --- every frame in the stage -------------------------------------------------------
 RushTick:
 	PHP
 	SEP #$30
@@ -271,7 +271,7 @@ RushTick:
 	BEQ +
 	JSR RushEnd
 	JMP .ret
-+	; vida guardada da luta anterior
++	; health stored from the previous fight
 	LDA !RushHPPend
 	BEQ .boss
 	LDA $7E09DA
@@ -288,7 +288,7 @@ RushTick:
 	STA $7EF44A
 .boss:
 	LDA !RushTimer
-	BNE .timer              ; ja venceu, esperando
+	BNE .timer              ; already defeated, waiting
 	REP #$30
 	LDA $7E1F1F
 	BEQ .noboss
@@ -299,12 +299,12 @@ RushTick:
 	SEP #$10
 	AND #$7F
 	BEQ .hp0
-	LDA #$01                ; chefe com vida (barra ja apareceu)
+	LDA #$01                ; boss with health (bar already appeared)
 	STA !RushSeen
 	BRA .timer
 .hp0:
 	LDA !RushSeen
-	BEQ .timer              ; ainda enchendo a barra
+	BEQ .timer              ; still filling the bar
 	BRA .win
 .noboss:
 	SEP #$30
@@ -318,13 +318,13 @@ RushTick:
 	SEP #$10
 	AND #$7F
 	BEQ .win
-	LDA #$00                ; sumiu sem morrer (o jogador morreu)
+	LDA #$00                ; disappeared without dying (the player died)
 	STA !RushSeen
 	BRA .timer
 .win:
 	LDA #$00
 	STA !RushSeen
-	LDA #150                ; venceu: espera a explosao
+	LDA #150                ; defeated: wait for explosion
 	STA !RushTimer
 	BRA .ret
 .timer:
@@ -344,20 +344,20 @@ RushWin:
 	STA !RushIdx
 	CMP.b #!RushN
 	BCC +
-	JSR RushEnd             ; todos derrotados: reinicia o jogo (tela de titulo)
+	JSR RushEnd             ; all defeated: restart the game (title screen)
 	JML $808000
 +	JSR RushHeal
 	JMP RushNext
 
 RushHeal:
-	; vida maxima do personagem atual
+	; maximum health of the current character
 	LDA $7E0A8E
 	BEQ +
 	LDA #$30
 +	TAX
 	LDA $7EF41B,x
-	STA !RushTmp            ; maximo
-	; porcentagem 10..30
+	STA !RushTmp            ; maximum
+	; percentage 10..30
 	JSR RushRand
 -	CMP #21
 	BCC +
@@ -373,7 +373,7 @@ RushHeal:
 	REP #$20
 	LDA $004216
 	CLC
-	ADC #$0032              ; arredonda
+	ADC #$0032              ; round
 	STA $004204
 	SEP #$20
 	LDA #100
@@ -381,8 +381,8 @@ RushHeal:
 	NOP #8
 	LDA $004214
 	BNE +
-	INC A                   ; pelo menos 1
-+	STA !RushTmp+1          ; cura
+	INC A                   ; at least 1
++	STA !RushTmp+1          ; heal
 	LDA $7E09FF
 	AND #$7F
 	CLC
@@ -392,7 +392,7 @@ RushHeal:
 	BEQ .fits
 	SEC
 	SBC !RushTmp
-	STA !RushTmp+1          ; sobra -> sub-tanks
+	STA !RushTmp+1          ; remainder -> sub-tanks
 	LDA !RushTmp
 	STA !RushHP
 	JSR RushTanks
@@ -409,7 +409,7 @@ RushHeal:
 	RTS
 
 RushTanks:
-	; enche os sub-tanks com a sobra (!RushTmp+1)
+	; fill sub-tanks with the excess (!RushTmp+1)
 	LDA $7EF4E0
 	AND #$01
 	BEQ .shared
@@ -438,9 +438,9 @@ RushTanks:
 	STA $7EF400,x
 	RTS
 .calc:
-	; A = byte do tank -> A novo
+	; A = tank byte -> new A
 	BIT #$80
-	BEQ .r                  ; nao tem esse tank
+	BEQ .r                  ; that tank does not exist
 	AND #$7F
 	CLC
 	ADC !RushTmp+1
@@ -458,16 +458,16 @@ RushTanks:
 	PLA
 .r:	RTS
 
-;----------------------------------------------------------------------------------
-; Menu do titulo: New Game / Load Game / Options / Boss Rush
-;----------------------------------------------------------------------------------
+; ----------------------------------------------------------------------------------
+; Title menu: New Game / Load Game / Options / Boss Rush
+; ----------------------------------------------------------------------------------
 !RushUnlock = $7EF750
 
 MenuInit:
 	PHP
 	SEP #$30
 	LDA #$00
-	STA !RushArm            ; RAM pode ter lixo ao ligar
+	STA !RushArm            ; RAM may contain garbage at startup
 	STA !Rush
 	JSR MenuCheckUnlock
 	LDA #$00
@@ -477,7 +477,7 @@ MenuInit:
 	RTL
 
 MenuCheckUnlock:
-	; algum dos 20 arquivos ja zerou? (arquivo valido + bit $10 de $7EF4E0)
+	; did any of the 20 save files clear the game? (valid save + $10 bit of $7EF4E0)
 	PHB
 	LDA #$80
 	PHA
@@ -547,7 +547,7 @@ MenuDown:
 +	RTL
 
 MenuCoords:
-	; posicao (Y) do X/Zero ao lado da opcao (substitui a rotina do Zero Project)
+	; Y position of X/Zero beside the option (replaces the Zero Project routine)
 	PHP
 	SEP #$30
 	LDA $7E003C
@@ -580,10 +580,10 @@ MenuHL:
 	RTL
 
 MenuDraw:
-	; escreve as linhas do menu no buffer de VRAM do jogo ($0600, indice $A5)
+	; write the menu lines to the game VRAM buffer ($0600, index $A5)
 	PHB
 	PHK
-	PLB                     ; tabelas deste banco
+	PLB                     ; tables from this bank
 	LDX $A5
 	LDY #$00
 .line:
@@ -605,10 +605,10 @@ MenuDraw:
 	STA $7E0602,x
 	PLY
 	LDA MenuLen,y
-	STA !RushTmp            ; quantidade de letras
+	STA !RushTmp            ; letter count
 	ASL A
 	STA $7E0603,x
-	LDA #$20                ; atributo: $24 destacado, $20 normal
+	LDA #$20                ; attribute: $24 highlighted, $20 normal
 	CPY $3C
 	BNE +
 	LDA #$24
@@ -649,7 +649,7 @@ MenuChars:
 	db "Boss Rush"
 
 MenuGo:
-	; opcao escolhida no titulo
+	; selected title-menu option
 	LDA #$00
 	STA !RushArm
 	LDA $3C
@@ -665,8 +665,8 @@ MenuGo:
 .rush:
 	LDA #$01
 	STA !RushArm
-	STA $3D                 ; equipamento completo (modo "cheat" do Zero Project)
+	STA $3D                 ; full equipment (Zero Project "cheat" mode)
 	LDA $7E09CB
 	EOR $7E0B9E
 	STA !RushRng
-	JML $808FF2             ; comeca como um New Game
+	JML $808FF2             ; starts like a New Game

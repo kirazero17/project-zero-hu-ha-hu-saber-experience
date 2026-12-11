@@ -6,8 +6,8 @@ mask=np.any(a!=bg,axis=2)
 bands={9:(725,791),10:(831,876),11:(902,952),12:(971,1055),13:(1076,1143),14:(1156,1223),15:(1245,1314),16:(1336,1377)}
 def is_arc(c):
     r,g,b=c
-    if g>r+30 and g>b+20: return True          # verdes
-    if min(r,g,b)>=200 and b>=r-8: return True  # brancos neutros/azulados
+    if g>r+30 and g>b+20: return True          # greens
+    if min(r,g,b)>=200 and b>=r-8: return True  # neutral or bluish whites
     return False
 frames={}
 for bi,(s,e) in bands.items():

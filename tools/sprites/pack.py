@@ -5,7 +5,7 @@ PAL1=['406040','20a020','60a0e0','0040a0','e0e0c0','a0a0a0','606060','e02000','a
 PAL3=['404080','e0e0e0','60e0e0','40c0e0','20a0e0','0080e0','60e060','40c040','40a040','e0e080','e0e000','e0a000','a0e0a0','60e060','40c040','40a040']
 def hx(s): return np.array([int(s[i:i+2],16) for i in (0,2,4)])
 P1=[hx(c) for c in PAL1]; P3=[hx(c) for c in PAL3]
-ARC_IDX=[1,6,7,8,12]          # entradas da paleta 3 usadas pelo arco
+ARC_IDX=[1,6,7,8,12]          # palette 3 entries used by the arc
 BODY_IDX=list(range(1,16))
 def nearest(c,P,idx):
     best=None
@@ -37,12 +37,12 @@ def frame_layers(bi,j,air=False):
     ox=int(round(cx-1)); oy=int(round(cy-2)) if air else int(bottom-23)
     return body,arc,ox,oy
 def tiles_of(img,ox,oy,phase=(0,0)):
-    """retorna lista de pecas (size,x,y,tile8x8 arrays) relativas a origem"""
+    """Return a list of pieces (size, x, y, 8x8 tile arrays) relative to the origin."""
     h,w=img.shape
-    # grade relativa a origem com fase
+    # grid relative to origin with phase
     px,py=phase
     gx0=((-ox+px)//16)*16+ox-px if False else None
-    # coordenadas relativas
+    # relative coordinates
     xs=np.arange(w)-ox; ys=np.arange(h)-oy
     minx=(xs[0]-px)//16*16+px; miny=(ys[0]-py)//16*16+py
     pieces=[]
@@ -91,7 +91,7 @@ if __name__=='__main__':
 
 def solid(t): return t.min()==t.max() and t.min()>0
 def tiles_of_smart(img,ox,oy,phase=(0,0)):
-    """como tiles_of, mas quebra blocos 16x16 que contem tiles lisos (reaproveitaveis)"""
+    """Like tiles_of, but splits 16x16 blocks that contain flat, reusable tiles."""
     out=[]
     for s,x,y,t in tiles_of(img,ox,oy,phase):
         if s==16:

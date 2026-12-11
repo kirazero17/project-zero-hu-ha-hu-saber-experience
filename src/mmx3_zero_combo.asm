@@ -1,70 +1,70 @@
-;==================================================================================
-; Mega Man X3 Zero Project 4.8 - "Zero Combo + Troca" add-on
-; Project By GmasterX / Claude 2026
+; ==================================================================================
+; Mega Man X3 Zero Project 4.8 - "Zero Combo + Switch" add-on
+; Project by GmasterX / Claude 2026
 ;
-; Aplicado POR CIMA da ROM ja patcheada com o Zero Project V4.8 (ROM FastROM).
+; Applied on top of a ROM already patched with Zero Project V4.8 (FastROM).
 ;
-; 1) Zero: Y = Z-Saber (combo de 3 golpes no chao, golpe aereo no ar)
-;          X = Z-Buster (tiro/carga/sub-armas)
-;    X (personagem): sem mudancas (tiro no Y).
-; 2) Select dentro da fase troca X <-> Zero (mesma animacao de teletransporte do menu).
-; 3) Se o personagem perder toda a energia por DANO, troca automaticamente para o
-;    parceiro (se ele ainda tiver energia). Mortes instantaneas (buraco, espinho,
-;    esmagamento) continuam matando normalmente.
-;==================================================================================
+; 1) Zero: Y = Z-Saber (3-hit ground combo, aerial attack in the air)
+; X = Z-Buster (shots/charge/sub-weapons)
+; X (character): unchanged (shot on Y).
+; 2) Select switches X and Zero inside stages (same teleport animation as the menu).
+; 3) If a character loses all energy from DAMAGE, automatically switch to the
+; partner (if they still have energy). Instant kills (pits, spikes,
+; crushing) still kill normally.
+; ==================================================================================
 lorom
 
-!Combo      = $7EF450   ; numero do golpe atual do combo (1..3)
-!Buffer     = $7EF451   ; botao do sabre apertado durante o golpe (buffer)
-!Flags      = $7EF452   ; Select do quadro anterior
-!Temp       = $7EF453   ; temporario
-!Mode       = $7EF454   ; 0 = desligado, 1 = golpe no chao, 2 = golpe no ar (sprites novos)
+!Combo      = $7EF450   ; current combo attack number (1..3)
+!Buffer     = $7EF451   ; saber button pressed during the attack (buffer)
+!Flags      = $7EF452   ; Select from the previous frame
+!Temp       = $7EF453   ; temporary
+!Mode       = $7EF454   ; 0 = off, 1 = ground attack, 2 = aerial attack (new sprites)
 !Move       = $7EF455
-!Step       = $7EF456   ; passos ja tocados no golpe atual
+!Step       = $7EF456   ; steps already processed in the current attack
 !Timer      = $7EF457
-!ScriptPtr  = $7EF458   ; 16 bits (banco $F0)
+!ScriptPtr  = $7EF458   ; 16 bits (bank $F0)
 !ArcFrame   = $7EF45A
 !ArcHB      = $7EF45B
 !ArcAlive   = $7EF45C
 !Cancel     = $7EF45D
 !Fresh      = $7EF45E
-!Pending    = $7EF45F   ; corpo aguardando envio (quadro pesado dividido em 2)
+!Pending    = $7EF45F   ; body awaiting transfer (heavy frame split in 2)
 !PendBody   = $7EF460
 !PendPtr    = $7EF461   ; 16 bits
-!Instant    = $7EF463   ; dano veio do caminho de morte instantanea (buraco/espinho)
-!BossAcc    = $7EF464   ; sobra da divisao do dano nos chefes
+!Instant    = $7EF463   ; damage came from the instant-death path (pit/spikes)
+!BossAcc    = $7EF464   ; remainder of boss-damage division
 !BossHit    = $7EF465   ; (antigo)
-!HitCount   = $7EF740   ; inimigos atingidos no golpe atual (0..8)
+!HitCount   = $7EF740   ; enemies hit by the current attack (0..8)
 !Temp16     = $7EF742
-!HitList    = $7EF744   ; 8 ponteiros (16 bits)
-!BossExtra  = $7EF4C0   ; unidades da barra roxa (vida extra do chefe)
-!FillLeft   = $7EF4C1   ; unidades roxas que ainda vao encher
-!BossArm    = $7EF4C2   ; esperando a barra normal encher para comecar a roxa
-!BossTarget = $7EF4C3   ; tamanho da barra roxa nesta luta (16 ou 32)
-!PurpleOn   = $7EF4C4   ; tile/cor roxa carregados
+!HitList    = $7EF744   ; 8 pointers (16-bit)
+!BossExtra  = $7EF4C0   ; purple-bar units (boss extra health)
+!FillLeft   = $7EF4C1   ; purple units still to fill
+!BossArm    = $7EF4C2   ; waiting for the normal bar to fill before starting the purple bar
+!BossTarget = $7EF4C3   ; purple-bar size in this fight (16 or 32)
+!PurpleOn   = $7EF4C4   ; loaded purple tile/color
 
-!MaxCombo   = $03       ; quantidade de golpes do combo
-!CutFrame   = $07       ; quadro da animacao a partir do qual o proximo golpe pode sair
-!NextStart  = $02       ; quadro inicial dos golpes 2 e 3
+!MaxCombo   = $03       ; number of strikes in the combo
+!CutFrame   = $07       ; animation frame from which the next strike can begin
+!NextStart  = $02       ; starting frame for strikes 2 and 3
 
-!LungeFrames = $00      ; quantos passos do golpe o Zero avanca (0 = parado, como no X4-X6)
-!Lunge2     = $0200     ; velocidade do avanco no 2o golpe (1.5 px/quadro)
-!Lunge3     = $0300     ; velocidade do avanco no 3o golpe (3 px/quadro)
+!LungeFrames = $00      ; how many attack steps Zero advances (0 = stationary, as in X4-X6)
+!Lunge2     = $0200     ; advance speed for 2nd strike (1.5 px/frame)
+!Lunge3     = $0300     ; advance speed for 3rd strike (3 px/frame)
 
-!PurpleColor = $7916    ; roxo da barra extra (SNES BGR555)
+!PurpleColor = $7916    ; extra-bar purple (SNES BGR555)
 
-!PCMenuSwap = $CA81E3   ; rotina do Zero Project: pode trocar de personagem nesta fase? (A=0 sim)
+!PCMenuSwap = $CA81E3   ; Zero Project routine: can switch characters in this stage? (A=0 yes)
 
-;----------------------------------------------------------------------------------
-; Ganchos no codigo original
-;----------------------------------------------------------------------------------
+; ----------------------------------------------------------------------------------
+; Hooks in the original code
+; ----------------------------------------------------------------------------------
 
-; (1) Leitura de controle: depois de montar $0A0E/$0A0F, remapeia para o Zero
+; (1) Controller read: after building $0A0E/$0A0F, remap buttons for Zero
 org $80E4CA
 	JSL InputRemap
 	RTS
 
-; (2) Gatilho do Z-Saber (antes exigia a "carga" $0A8F, que nunca era liberada para o Zero)
+; (2) Z-Saber trigger (previously required the $0A8F "charge", which was never released for Zero)
 org $84AED6
 	JSL SaberTrigger
 	BCS +
@@ -73,9 +73,9 @@ org $84AED6
 +
 assert pc() == $84AEE8
 
-; (3) Corte no chao (estado 5C): inicio do golpe e combo
+; (3) Ground slash (state 5C): start of attack and combo
 org $849507
-	JSL GroundStart         ; (STZ $90 / STZ $1F44 originais vao junto)
+	JSL GroundStart         ; (the original STZ $90 / STZ $1F44 travel along)
 	NOP
 assert pc() == $84950C
 org $84950C
@@ -83,16 +83,16 @@ org $84950C
 	NOP #3
 assert pc() == $849513
 
-; (3a) Corte no ar (estado 5E)
+; (3a) Aerial slash (state 5E)
 org $849B68
 	JSL AirStart
 	NOP #3
 assert pc() == $849B6F
 org $849B70
-	JSL AirTick             ; termina com LDA $5E / BIT #$04 (original)
+	JSL AirTick             ; ends with LDA $5E / BIT #$04 (original)
 assert pc() == $849B74
 
-; (3d) Sprites novos: o jogo nao envia tiles quando o golpe novo esta ativo
+; (3d) New sprites: the game does not send tiles while the new attack is active
 org $CA9751
 	JML PlayerVramHook
 org $818D04
@@ -101,28 +101,28 @@ org $818D84
 	JSL ArcAnim
 	JSL ArcVram
 assert pc() == $818D8C
-; tabelas de hitbox do Zero (copias com os golpes novos no fim)
+; Zero hitbox tables (copies with new attacks appended)
 org $818DE4
 	LDA.w #ZC_HB_Ground
 org $818DE9
 	LDA.w #ZC_HB_Air
 
-; (3b) Dano do sabre: bonus no 3o golpe
+; (3b) Saber damage: bonus on the 3rd strike
 org $84CF0B
 	JSL SaberDamage
 
-; (3c) Buster do Zero para no nivel rosa (o verde arma o sabre finalizador)
+; (3c) Zero Buster stops at pink level (green charges the finishing saber)
 org $84ACFC
 	JSL ChargeTick
 assert pc() == $84AD00
 
-; (3e) Fim dos creditos: conta a 2a zerada
+; (3e) End of credits: count the second clear
 org $CABC2A
 	JSL ClearCount
 	NOP
 assert pc() == $CABC2F
 
-; (3f) Barra de vida do chefe: barra roxa por cima da normal (vida extra nas zeradas)
+; (3f) Boss health bar: purple bar above the normal bar (extra health after clears)
 org $8392BF
 	JML BarCheck
 org $8392E2
@@ -140,14 +140,14 @@ org $8393D9
 	NOP
 assert pc() == $8393DE
 
-; (4) Select troca de personagem (no mesmo ponto onde o jogo abre o menu com Start)
+; (4) Select switches characters (at the same point where the game opens the menu with Start)
 org $80A323
 	JSL SelectSwap
-	db $F0,$46              ; BEQ $80A36F (pula a abertura do menu)
+	db $F0,$46              ; BEQ $80A36F (skips opening the menu)
 	NOP
 assert pc() == $80A32A
 
-; (5) Energia zerada por dano -> troca automatica (dois caminhos de dano do jogo)
+; (5) Energy depleted by damage -> automatic switch (two damage paths in the game)
 org $84CE17
 	JSL DeathHook
 	NOP #4
@@ -158,19 +158,19 @@ org $84D09F
 	NOP #4
 assert pc() == $84D0A7
 
-; (5b) marca qual entrada de dano foi usada
+; (5b) mark which damage entry was used
 org $84D066
-	JML DmgInstant          ; entrada $84D065: morte instantanea (buraco etc.)
+	JML DmgInstant          ; entry $84D065: instant death (pit, etc.)
 org $84D06B
 	SEP #$30
 	db $80,$01              ; BRA $84D070
 org $84D070
-	JML DmgNormal           ; entradas $84D06A/$84D06F: dano com animacao
+	JML DmgNormal           ; entries $84D06A/$84D06F: damage with animation
 assert pc() == $84D074
 
 ; (6) Boss Rush
 org $808EFD
-	JSL MenuInit            ; menu do titulo: desenha as opcoes (+ Boss Rush)
+	JSL MenuInit            ; title menu: draw options (+ Boss Rush)
 	NOP
 assert pc() == $808F02
 org $808F3C
@@ -180,7 +180,7 @@ org $808F49
 	JSL MenuDown
 	db $80,$03              ; BRA $8F52
 org $808F5B
-	JSL MenuHL              ; destaque da opcao escolhida
+	JSL MenuHL              ; highlight of selected option
 	NOP #4
 assert pc() == $808F63
 org $808FE5
@@ -188,7 +188,7 @@ org $808FE5
 org $CAA8D0
 	JML MenuCoords
 org $809A1C
-	JML RushEntry           ; depois de carregar o arquivo
+	JML RushEntry           ; after load o save file
 org $809A75
 	JSL RushCP
 	NOP #2
@@ -196,7 +196,7 @@ assert pc() == $809A7B
 org $80C203
 	JML RushSS
 org $CA9A2E
-	JML RushClear           ; fim de fase              ; tela de selecao de fases
+	JML RushClear           ; end de stage              ; screen de selecao de stages
 org $CAA7C2
 	JSL GetE2
 org $CAA7C9
@@ -216,61 +216,61 @@ org $CAA7F3
 org $CAA807
 	JSL GetE2
 
-;----------------------------------------------------------------------------------
-; Codigo novo (banco livre $F0)
-;----------------------------------------------------------------------------------
+; ----------------------------------------------------------------------------------
+; New code (free bank $F0)
+; ----------------------------------------------------------------------------------
 org $F08000
 db "ZERO COMBO+TROCA GmasterX/Claude 2026",$00
 
 InputRemap:
-	; Entrada: A/X 8-bit. $0A0E/$0A0F = botoes segurados (ja convertidos pela config)
+	; Input: A/X 8-bit. $0A0E/$0A0F = held buttons (already converted by the config)
 	LDA $7E0A8E
 	CMP #$02
-	BNE .compute            ; so o Zero
+	BNE .compute            ; only o Zero
 	LDA $7E09DA
 	CMP #$2C
-	BEQ .compute            ; dentro da Ride Armor: controles normais
+	BEQ .compute            ; inside Ride Armor: normal controls
 
 	LDA $7E0A0E
 	AND #$BF
 	STA $7E0A0E
 	LDA $7E0A0F
-	BIT #$40                ; botao de tiro da config (padrao Y)
+	BIT #$40                ; shot button from config (Y by default)
 	BEQ .noSaber
 	LDA $7E0A0E
-	ORA #$40                ; vira o botao do sabre ($0A0E bit 6, livre)
+	ORA #$40                ; becomes the saber button ($0A0E bit 6, free)
 	STA $7E0A0E
 .noSaber:
 	LDA $7E0A0F
 	AND #$BF
 	STA $7E0A0F
 	LDA $7E00A8
-	AND #$40                ; botao X fisico
+	AND #$40                ; physical X button
 	BEQ .compute
 	LDA $7E0A0F
-	ORA #$40                ; vira o botao de tiro
+	ORA #$40                ; becomes the shot button
 	STA $7E0A0F
 .compute:
 	REP #$20
 	LDA $7E0A10
 	EOR #$FFFF
 	AND $7E0A0E
-	STA $7E0A12             ; botoes recem-apertados
+	STA $7E0A12             ; newly pressed buttons
 	SEP #$20
 	RTL
 
 SaberTrigger:
-	; D = $09D8 (objeto do jogador). Retorna C=1 para cortar.
+	; D = $09D8 (player object). Returns C=1 to slash.
 	LDA $B6
 	CMP #$02
 	BNE .x
 	LDA $3A
-	AND #$40                ; sabre recem-apertado (Zero)
+	AND #$40                ; saber newly pressed (Zero)
 	BEQ .no
 	LDA $02
-	CMP #$5C                ; ja esta cortando no chao -> quem decide e o combo
+	CMP #$5C                ; already slashing on the ground -> the combo decides
 	BEQ .no
-	CMP #$5E                ; ja esta cortando no ar
+	CMP #$5E                ; already slashing in the air
 	BEQ .no
 	LDA #$01
 	STA !Combo
@@ -281,7 +281,7 @@ SaberTrigger:
 	JSR ClearSaberTable
 	SEC
 	RTL
-.x:	; comportamento original (X com o Z-Saber)
+.x:	; original behavior (X with Z-Saber)
 	LDA #$40
 	BIT $3B
 	BEQ .no
@@ -297,11 +297,11 @@ SaberTrigger:
 	RTL
 
 SaberDamage:
-	; dano de qualquer arma em inimigos. D = objeto do inimigo atingido
-	JSL $CA8ECF             ; CheckZSaberDamage do Zero Project (A = dano, tambem em $0000)
+	; damage from any weapon to enemies. D = object of the enemy hit
+	JSL $CA8ECF             ; CheckZSaberDamage do Zero Project (A = damage, tambem em $0000)
 	PHP
 	REP #$10
-	PHX                     ; X (16 bits) = objeto do tiro/golpe: o jogo usa depois
+	PHX                     ; X (16-bit) = shot/attack object: used later by the game
 	SEP #$30
 	STA !Temp
 	BEQ .jdone
@@ -309,7 +309,7 @@ SaberDamage:
 .jdone:
 	JMP .done
 .go:
-	; --- sabre do Zero: cada golpe tem uma parte do dano original
+	; --- Zero saber: each strike uses a fraction of the original damage
 	LDA $7E1F2F
 	CMP #$02
 	BNE .jboss
@@ -328,10 +328,10 @@ SaberDamage:
 	CMP $7E1F1F
 	SEP #$20
 	BEQ .tboss
-	LDA.l ZC_DamageTableE,x ; inimigos comuns: parte menor
+	LDA.l ZC_DamageTableE,x ; regular enemies: smaller portion
 	BRA .tset
 .tboss:
-	LDA.l ZC_DamageTable,x  ; chefes
+	LDA.l ZC_DamageTable,x  ; bosses
 .tset:
 	STA $004202
 	LDA !Temp
@@ -340,13 +340,13 @@ SaberDamage:
 	REP #$20
 	LDA $004216
 	CLC
-	ADC #$0080              ; arredonda
+	ADC #$0080              ; round
 	XBA
 	SEP #$20
 	BNE +
-	LDA #$01                ; minimo 1
+	LDA #$01                ; minimum 1
 +	STA !Temp
-	; cada inimigo leva so um acerto por golpe (lista dos ja atingidos)
+	; each enemy takes only one hit per strike (list of previously hit enemies)
 	REP #$30
 	TDC
 	STA !Temp16
@@ -361,7 +361,7 @@ SaberDamage:
 	CMP !Temp16
 	BNE -
 	SEP #$30
-	LDA #$00                ; ja levou este golpe
+	LDA #$00                ; already took this strike
 	STA $7E0000
 	JMP .done
 .newhit:
@@ -379,13 +379,13 @@ SaberDamage:
 	STA !HitCount
 +
 .boss:
-	; --- chefes: a barra roxa (vida extra das zeradas) absorve o dano primeiro
+	; --- bosses: the purple bar (extra health after clears) absorbs damage first
 	REP #$20
 	TDC
 	CMP $7E1F1F
 	SEP #$20
 	BNE .store
-	LDA !FillLeft           ; se a barra roxa ainda estava enchendo, completa na hora
+	LDA !FillLeft           ; if the purple bar was still filling, complete it immediately
 	CLC
 	ADC !BossExtra
 	STA !BossExtra
@@ -397,13 +397,13 @@ SaberDamage:
 	CMP !Temp
 	BCC .over
 	SEC
-	SBC !Temp               ; roxo aguenta todo o golpe
+	SBC !Temp               ; purple health absorbs the whole strike
 	STA !BossExtra
 	LDA #$00
 	STA !Temp
 	BRA .redraw
 .over:
-	LDA !Temp               ; sobra passa para a barra normal
+	LDA !Temp               ; remainder passes to the normal bar
 	SEC
 	SBC !BossExtra
 	STA !Temp
@@ -411,7 +411,7 @@ SaberDamage:
 	STA !BossExtra
 .redraw:
 	LDA $27
-	ORA #$80                ; pede para redesenhar a barra
+	ORA #$80                ; request bar redraw
 	STA $27
 .store:
 	LDA !Temp
@@ -424,10 +424,10 @@ SaberDamage:
 	RTL
 
 ZC_DamageTableE:
-	db 26,26,51,51,20       ; /256: combo 10%,10%,20% | pulo 20% | giro 8% (inimigos comuns, proporcao do X4)
+	db 26,26,51,51,20       ; /256: combo 10%,10%,20% | jump 20% | spin 8% (regular enemies, X4 proportions)
 
 ClearCount:
-	; fim dos creditos: se ja era NG+, marca a 2a zerada (bit $20)
+	; end of credits: if already NG+, mark the 2nd clear (bit $20)
 	LDA $0000
 	BIT #$10
 	BEQ +
@@ -445,7 +445,7 @@ GroundStart:
 	LDA !Mode
 	CMP #$02
 	BNE .new
-	; pousou no meio do golpe aereo -> encerra
+	; landed during the aerial attack -> end it
 	LDA #$00
 	STA !Mode
 	LDA #$80
@@ -471,11 +471,11 @@ AirStart:
 	CMP #$02
 	BNE .x
 	LDA $37
-	AND #$04                ; Baixo segurado?
+	AND #$04                ; Down held?
 	BEQ +
-	LDA #$04                ; giro aereo
+	LDA #$04                ; aerial spin
 	BRA ++
-+	LDA #$03                ; golpe pulando
++	LDA #$03                ; jump attack
 ++	JSR StartMove
 	LDA #$02
 	STA !Mode
@@ -491,7 +491,7 @@ AirTick:
 	RTL
 
 StartMove:
-	; A = numero do golpe. D = $09D8
+	; A = attack number. D = $09D8
 	PHP
 	SEP #$30
 	STA !Move
@@ -511,17 +511,17 @@ StartMove:
 	STA !Fresh
 	REP #$10
 	LDX.w #ZC_DBlank
-	JSR QueueDMA            ; zera o tile reservado $7B
+	JSR QueueDMA            ; clear reserved tile $7B
 	SEP #$10
 	JSR LoadStep
 	LDA !ArcAlive
 	BNE .alive
 	LDA $0F
-	ORA #$40                ; o jogo cria o objeto do arco do sabre
+	ORA #$40                ; the game creates the saber-arc object
 	STA $0F
 	BRA .done
 .alive:
-	LDA #$46                ; som do sabre (o arco ja existe)
+	LDA #$46                ; saber sound (the arc already exists)
 	JSL $81802B
 .done:
 	PLP
@@ -542,7 +542,7 @@ DriverTick:
 	STA !Fresh
 	BRA .out
 +	LDA $0F
-	BMI .out                ; golpe terminou
+	BMI .out                ; attack finished
 	LDA !Pending
 	BEQ +
 	LDA #$00
@@ -576,15 +576,15 @@ DriverTick:
 	RTL
 
 LoadStep:
-	; le o passo atual do roteiro e aplica
+	; read and apply the current script step
 	REP #$30
 	LDA !ScriptPtr
 	TAX
 	SEP #$20
-	LDA.l ZC_Bank<<16,x     ; duracao
+	LDA.l ZC_Bank<<16,x     ; duration
 	BNE +
 	LDA $0F
-	ORA #$80                ; fim do golpe
+	ORA #$80                ; end of attack
 	STA $0F
 	LDA #$01
 	STA !Timer
@@ -598,7 +598,7 @@ LoadStep:
 	LDA.l (ZC_Bank<<16)+4,x
 	AND #$04
 	BEQ +
-	JSR ClearSaberTable     ; nova volta do giro: pode acertar de novo
+	JSR ClearSaberTable     ; new spin cycle: can hit again
 +	LDA.l (ZC_Bank<<16)+4,x
 	AND #$01
 	STA !Cancel
@@ -609,7 +609,7 @@ LoadStep:
 	STA !Step
 	LDA #$7F
 	STA $13
-	; tiles do arco: sempre ja
+	; arc tiles: already present
 	PHX
 	REP #$20
 	LDA.l (ZC_Bank<<16)+8,x
@@ -620,7 +620,7 @@ LoadStep:
 	LDA.l (ZC_Bank<<16)+4,x
 	AND #$02
 	BEQ .now
-	; quadro pesado: corpo no proximo quadro
+	; heavy frame: body in the next frame
 	LDA.l (ZC_Bank<<16)+1,x
 	STA !PendBody
 	REP #$20
@@ -633,7 +633,7 @@ LoadStep:
 	RTS
 .now:
 	LDA.l (ZC_Bank<<16)+1,x
-	STA $17                 ; quadro do corpo (sem bit 7: o envio de tiles e nosso)
+	STA $17                 ; body frame (without bit 7: tile transfer is ours)
 	REP #$20
 	LDA.l (ZC_Bank<<16)+6,x
 	TAX
@@ -643,7 +643,7 @@ LoadStep:
 	RTS
 
 QueueDMA:
-	; X = lista (banco $F0): n, depois [destino(2) tamanho(2) origem(3)]
+	; X = list (bank $F0): n, then [destination(2) size(2) source(3)]
 	PHB
 	LDA #$7E
 	PHA
@@ -662,7 +662,7 @@ QueueDMA:
 	DEC A
 	STA !Temp
 	CPY #$00F8
-	BCS .end                ; fila cheia
+	BCS .end                ; queue full
 	LDA #$80
 	STA $0500,y
 	REP #$20
@@ -696,7 +696,7 @@ QueueDMA:
 	RTS
 
 ComboCheck:
-	; estado 5C, sub-estado 2. D = $09D8
+	; state 5C, sub-state 2. D = $09D8
 	LDA $B6
 	CMP #$02
 	BNE .orig
@@ -710,7 +710,7 @@ ComboCheck:
 	AND #$40
 	BEQ +
 	LDA #$01
-	STA !Buffer             ; guarda o aperto para o proximo golpe
+	STA !Buffer             ; buffer the press for the next strike
 +	LDA !Buffer
 	BEQ .lunge
 	LDA !Cancel
@@ -722,12 +722,12 @@ ComboCheck:
 	STA !Combo
 	LDA #$00
 	STA !Buffer
-	LDA !HitCount           ; o golpe atual ainda esta ativo neste quadro
+	LDA !HitCount           ; the current attack is still active in this frame
 	PHA
 	JSR ClearSaberTable
 	PLA
 	STA !HitCount
-	STZ $03                 ; reinicia o estado -> GroundStart escolhe o proximo golpe
+	STZ $03                 ; reset state -> GroundStart chooses the next strike
 	RTL
 .lunge:
 	JSR Lunge
@@ -737,14 +737,14 @@ ComboCheck:
 	PLA
 	PLA
 	PLA
-	JML $84A6EA             ; fim: volta ao normal
+	JML $84A6EA             ; end: return to normal
 .ret:	RTL
 
 Lunge:
-	; avanco para frente nos golpes 2 e 3 (para em paredes)
+	; lunge forward during strikes 2 and 3 (stop at walls)
 	LDA $5E
 	AND #$04
-	BEQ .end                ; so no chao
+	BEQ .end                ; ground only
 	LDA !Step
 	CMP #!LungeFrames
 	BCS .end
@@ -759,7 +759,7 @@ Lunge:
 	LDA #!Lunge3
 +	STA $1A
 	SEP #$20
-	BIT $69                 ; $0A41 bit 6 = olhando para a direita
+	BIT $69                 ; $0A41 bit 6 = facing right
 	BVS .right
 	LDA $5E
 	AND #$02
@@ -784,7 +784,7 @@ Lunge:
 	RTS
 
 PlayerVramHook:
-	; substitui o inicio da rotina de envio de tiles do Zero Project ($CA9751)
+	; replaces the start of the Zero Project tile-transfer routine ($CA9751)
 	PHP
 	SEP #$30
 	JSR ModeActive
@@ -804,7 +804,7 @@ PlayerVramHook:
 	JML $CA9757
 
 ArcAnim:
-	; objeto do arco: no modo novo, quadro e hitbox vem do motor
+	; arc object: in the new mode, frame and hitbox come from the engine
 	PHP
 	SEP #$30
 	JSR ModeActive
@@ -840,7 +840,7 @@ ArcVram:
 	JML $84BCA2
 
 ModeActive:
-	; C=1 se o modo novo esta ativo e o Zero esta cortando
+	; C=1 if the new mode is active and Zero is slashing
 	LDA !Mode
 	BEQ .no
 	LDA $7E09DA
@@ -856,20 +856,20 @@ ModeActive:
 	RTS
 
 ChargeTick:
-	INC $57                 ; tempo de carga
+	INC $57                 ; charge time
 	LDA $B6
 	CMP #$02
 	BNE +
 	LDA $57
-	CMP #$C8                ; $C8 = nivel verde
+	CMP #$C8                ; $C8 = green level
 	BCC +
 	LDA #$C7
-	STA $57                 ; Zero fica no rosa
+	STA $57                 ; Zero stays pink
 +	LDA $57
 	RTL
 
 ClearSaberTable:
-	; libera os inimigos para levarem dano do sabre de novo (funciona com X de 8 ou 16 bits)
+	; allow enemies to take saber damage again (works with 8-bit or 16-bit X)
 	PHP
 	REP #$10
 	PHX
@@ -888,11 +888,11 @@ ClearSaberTable:
 
 SelectSwap:
 	LDA $7E00A9
-	AND #$20                ; Select segurado (controle fisico)
+	AND #$20                ; Select held (physical controller)
 	STA !Temp
-	LDA !Flags              ; estado do quadro anterior
+	LDA !Flags              ; previous-frame state
 	EOR #$20
-	AND !Temp               ; 1 so se agora segurado E antes solto
+	AND !Temp               ; 1 only if held now AND released before
 	PHA
 	LDA !Temp
 	STA !Flags
@@ -904,7 +904,7 @@ SelectSwap:
 	BCC .denied
 	JSR DoSwap
 	PLP
-	LDA #$00                ; Z=1 -> nao abre o menu
+	LDA #$00                ; Z=1 -> do not open the menu
 	RTL
 .denied:
 	PLP
@@ -923,7 +923,7 @@ DmgNormal:
 	LDA #$8E
 	JML $84D074
 MarkBigDamage:
-	; dano >= $40 (buraco, espinho, esmagamento) = morte instantanea
+	; damage >= $40 (pit, spikes, crushing) = instant death
 	LDA #$00
 	STA !Instant
 	LDA $7E09FE
@@ -942,35 +942,35 @@ DeathHook:
 	BEQ +
 	LDA #$00
 	STA !Instant
-	BRA .die                ; buraco/espinho: morre de verdade
+	BRA .die                ; pit/spikes: die for real
 +	JSR CanSwap
 	BCC .die
 	JSR DoSwap
 	PLP
 	RTL
 .die:
-	LDA #$8C                ; morte normal
+	LDA #$8C                ; normal death
 	STA $7E0A7B
 	PLP
 	RTL
 
 CanSwap:
-	; A/X/Y 8-bit. C=1 se pode trocar para o parceiro.
+	; A/X/Y 8-bit. C=1 if switching to the partner is possible.
 	LDA $7E09DA
 	CMP #$2C                ; Ride Armor
 	BEQ .no
-	CMP #$76                ; ja trocando
+	CMP #$76                ; already switching
 	BEQ .no
-	CMP #$0C                ; morrendo
+	CMP #$0C                ; dying
 	BEQ .no
 	LDA $7E0A8E
 	CMP #$03
-	BCS .no                 ; so X (0) ou Zero (2)
+	BCS .no                 ; only X (0) or Zero (2)
 	PHB
-	LDA #$80                ; DB precisa enxergar a WRAM ($0A8E, $1FB2...)
+	LDA #$80                ; DB must see WRAM ($0A8E, $1FB2...)
 	PHA
 	PLB
-	JSL !PCMenuSwap         ; regras do Zero Project (fase / Z-Saber do X)
+	JSL !PCMenuSwap         ; Zero Project rules (stage / X Z-Saber)
 	PLB
 	SEP #$30
 	CMP #$00
@@ -979,12 +979,12 @@ CanSwap:
 	BMI .no
 	LDA $7E0A8E
 	BNE .partnerIsX
-	LDA $7EF44A             ; energia guardada do Zero
+	LDA $7EF44A             ; Zero energy stored
 	BRA .chk
 .partnerIsX:
-	LDA $7EF41A             ; energia guardada do X
+	LDA $7EF41A             ; X energy stored
 .chk:	AND #$7F
-	BEQ .no                 ; parceiro sem energia
+	BEQ .no                 ; partner without energy
 	SEC
 	RTS
 .no:	CLC
@@ -1001,16 +1001,16 @@ DoSwap:
 	STA $7E0A7B
 	RTS
 
-;----------------------------------------------------------------------------------
-; Listas de quadros: conjunto $4B (corpo do Zero com sabre) e $50 (arco)
-;----------------------------------------------------------------------------------
-;----------------------------------------------------------------------------------
-; Barra dupla do chefe
-;----------------------------------------------------------------------------------
+; ----------------------------------------------------------------------------------
+; Frame lists: set $4B (Zero body with saber) and $50 (arc)
+; ----------------------------------------------------------------------------------
+; ----------------------------------------------------------------------------------
+; Double boss bar
+; ----------------------------------------------------------------------------------
 BarInit:
-	; inicio da barra do chefe (roda todo quadro ate a luta comecar). A 8 bits, X 16 bits
+	; boss bar start (runs every frame until the fight begins). A 8-bit, X 16-bit
 	LDA !PurpleOn
-	BNE .none               ; ja preparado
+	BNE .none               ; already prepared
 	LDA #$00
 	STA !BossExtra
 	STA !FillLeft
@@ -1018,14 +1018,14 @@ BarInit:
 	LDA $7EF4E0
 	AND #$10
 	BEQ +
-	LDA #$20                ; depois de zerar: +100%
+	LDA #$20                ; after clearing: +100%
 	BRA ++
-+	LDA #$10                ; desde o inicio: +50%
++	LDA #$10                ; from the start: +50%
 ++	STA !BossTarget
 	LDA #$01
 	STA !BossArm
 	STA !PurpleOn
-	; cor roxa no indice 10 da paleta 2 de sprites (sem uso nas fases)
+	; purple color at index 10 of sprite palette 2 (unused in stages)
 	REP #$20
 	LDA.w #!PurpleColor
 	STA $7E0454
@@ -1040,7 +1040,7 @@ BarInit:
 	RTL
 
 BarCheck:
-	; sem chefe ($1F1F = 0): desfaz a barra roxa se ainda estiver carregada
+	; no boss ($1F1F = 0): remove the purple bar if it is still loaded
 	JSL RushTick
 	LDX $1F1F
 	BEQ +
@@ -1049,7 +1049,7 @@ BarCheck:
 	JML $8392BE             ; RTS
 
 BarEnd:
-	; barra do chefe sumindo: devolve tile e cor originais
+	; boss bar disappearing: restore the original tile and color
 	LDA !PurpleOn
 	BEQ +
 	LDA #$00
@@ -1070,7 +1070,7 @@ BarEnd:
 	RTL
 
 BarTick:
-	; estado 2 da barra (todo quadro). Y/X 16 bits, A 8 bits
+	; bar state 2 (every frame). Y/X 16-bit, A 8-bit
 	LDY $1F1F
 	LDA !BossArm
 	BEQ .fill
@@ -1078,7 +1078,7 @@ BarTick:
 	AND #$7F
 	CMP #$20
 	BNE .fill
-	LDA #$00                ; barra normal cheia: comeca a encher a roxa
+	LDA #$00                ; normal bar full: start filling the purple bar
 	STA !BossArm
 	LDA !BossTarget
 	STA !FillLeft
@@ -1098,7 +1098,7 @@ BarTick:
 	BNE .chk
 	PHP
 	PHB
-	LDA #$1F                ; som de encher a barra
+	LDA #$1F                ; sound for filling the bar
 	JSL $81802B
 	PLB
 	PLP
@@ -1112,9 +1112,9 @@ BarTick:
 	STA $00
 	LDA !BossExtra
 	BNE .double
-	JML $839331             ; desenho original
+	JML $839331             ; original drawing
 .double:
-	; parte de baixo: roxo (tile $C4); parte de cima: barra normal cheia (tile $80)
+	; lower section: purple (tile $C4); upper section: full normal bar (tile $80)
 	STA $00
 	LDA #$40
 	STA $01

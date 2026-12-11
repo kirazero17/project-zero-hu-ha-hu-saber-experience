@@ -14,7 +14,7 @@ def base_cls(c):
     r,g,b=c
     if g>r+30 and g>b+20: return 2
     if min(r,g,b)>=200 and b>=r-8: return 2
-    if min(r,g,b)>=180: return 3   # claro ambiguo (creme)
+    if min(r,g,b)>=180: return 3   # ambiguous light (cream)
     return 1
 def separate(blk):
     h,w,_=blk.shape
@@ -23,13 +23,13 @@ def separate(blk):
         for x in range(w):
             if tuple(blk[y,x])!=tuple(BG): k[y,x]=base_cls(tuple(blk[y,x]))
     st=np.ones((3,3))
-    # ambiguos: componentes conectadas de (3); decide pelo vizinho dominante
+    # ambiguous: connected components of (3); decide by dominant neighbor
     lab,n=ndimage.label(k==3,structure=st)
     for i in range(1,n+1):
         m=lab==i; d=ndimage.binary_dilation(m,structure=st)&~m
         a2=(k[d]==2).sum(); a1=(k[d]==1).sum()
         k[m]=2 if a2>a1 or (a1==0 and a2==0 and m.sum()>3) else 1
-    # componentes de arco pequenas encostadas no corpo -> corpo; isoladas minusculas -> remove
+    # small arc components touching the body -> body; tiny isolated components -> remove
     lab,n=ndimage.label(k==2,structure=st)
     for i in range(1,n+1):
         m=lab==i; sz=m.sum(); d=ndimage.binary_dilation(m,structure=st)&~m
